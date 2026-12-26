@@ -16,6 +16,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using QuantConnect.Data;
 using QuantConnect.Statistics;
@@ -86,6 +88,46 @@ namespace QuantConnect.Tests.Common.Statistics
                     new InterestRateProvider(),
                     _tradingDaysPerYear);
             }, "Misaligned values provided, but we still generate statistics");
+        }
+
+        [TestCase("1", "0.9988", "0.9988")]
+        [TestCase("1.00004", "1.00005", "1.00005")]
+        [TestCase("0.00000001", "0.00000002", "0.00000002")]
+        [TestCase("100000", "101691.9234", "101691.92")]
+        public void EquityAmountsSurviveSummaryAndJson(string startEquity, string endEquity, string expectedEndSummary)
+        {
+            var start = new DateTime(2019, 1, 1, 16, 0, 0, DateTimeKind.Utc);
+            var equity = new List<ISeriesPoint>
+            {
+                new ChartPoint(start, startEquity.ToDecimal()),
+                new ChartPoint(start.AddDays(1), endEquity.ToDecimal())
+            };
+
+            var results = StatisticsBuilder.Generate(
+                new List<Trade>(),
+                new SortedDictionary<DateTime, decimal>(),
+                equity,
+                new List<ISeriesPoint>(),
+                new List<ISeriesPoint>(),
+                new List<ISeriesPoint>(),
+                startEquity.ToDecimal(),
+                0m,
+                0,
+                null,
+                "$",
+                new QuantConnect.Securities.SecurityTransactionManager(
+                    null,
+                    new QuantConnect.Securities.SecurityManager(new TimeKeeper(start))),
+                new InterestRateProvider(),
+                _tradingDaysPerYear);
+
+            var json = JObject.Parse(JsonConvert.SerializeObject(results.TotalPerformance.PortfolioStatistics));
+            Assert.AreEqual(JTokenType.String, json[nameof(PortfolioStatistics.StartEquity)].Type);
+            Assert.AreEqual(JTokenType.String, json[nameof(PortfolioStatistics.EndEquity)].Type);
+            Assert.AreEqual(startEquity, (string)json[nameof(PortfolioStatistics.StartEquity)]);
+            Assert.AreEqual(endEquity, (string)json[nameof(PortfolioStatistics.EndEquity)]);
+            Assert.AreEqual(startEquity, results.Summary[PerformanceMetrics.StartEquity]);
+            Assert.AreEqual(expectedEndSummary, results.Summary[PerformanceMetrics.EndEquity]);
         }
 
         [Test]

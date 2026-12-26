@@ -205,6 +205,10 @@ namespace QuantConnect.Statistics
         private static Dictionary<string, string> GetSummary(AlgorithmPerformance totalPerformance, CapacityEstimate estimatedStrategyCapacity,
             decimal totalFees, int totalOrders, string accountCurrencySymbol)
         {
+            // Keep the two-decimal summary for large balances, using the same cutoff as SmartRounding.
+            static string FormatEquity(decimal equity) =>
+                (Math.Abs(equity) > 1000m ? Math.Round(equity, 2) : equity.SmartRounding()).ToStringInvariant();
+
             var capacity = 0m;
             var lowestCapacitySymbol = Symbol.Empty;
             if (estimatedStrategyCapacity != null)
@@ -221,8 +225,8 @@ namespace QuantConnect.Statistics
                 { PerformanceMetrics.CompoundingAnnualReturn, Math.Round(totalPerformance.PortfolioStatistics.CompoundingAnnualReturn.SafeMultiply100(), 3).ToStringInvariant() + "%" },
                 { PerformanceMetrics.Drawdown, Math.Round(totalPerformance.PortfolioStatistics.Drawdown.SafeMultiply100(), 3).ToStringInvariant() + "%" },
                 { PerformanceMetrics.Expectancy, Math.Round(totalPerformance.PortfolioStatistics.Expectancy, 3).ToStringInvariant() },
-                { PerformanceMetrics.StartEquity, Math.Round(totalPerformance.PortfolioStatistics.StartEquity, 2).ToStringInvariant() },
-                { PerformanceMetrics.EndEquity, Math.Round(totalPerformance.PortfolioStatistics.EndEquity, 2).ToStringInvariant() },
+                { PerformanceMetrics.StartEquity, FormatEquity(totalPerformance.PortfolioStatistics.StartEquity) },
+                { PerformanceMetrics.EndEquity, FormatEquity(totalPerformance.PortfolioStatistics.EndEquity) },
                 { PerformanceMetrics.NetProfit, Math.Round(totalPerformance.PortfolioStatistics.TotalNetProfit.SafeMultiply100(), 3).ToStringInvariant() + "%"},
                 { PerformanceMetrics.SharpeRatio, Math.Round((double)totalPerformance.PortfolioStatistics.SharpeRatio, 3).ToStringInvariant() },
                 { PerformanceMetrics.SortinoRatio, Math.Round((double)totalPerformance.PortfolioStatistics.SortinoRatio, 3).ToStringInvariant() },

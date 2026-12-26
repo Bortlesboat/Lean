@@ -71,13 +71,13 @@ namespace QuantConnect.Statistics
         /// <summary>
         /// Initial Equity Total Value
         /// </summary>
-        [JsonConverter(typeof(JsonRoundingConverter))]
+        [JsonConverter(typeof(JsonSmartRoundingConverter))]
         public decimal StartEquity { get; set; }
 
         /// <summary>
         /// Final Equity Total Value
         /// </summary>
-        [JsonConverter(typeof(JsonRoundingConverter))]
+        [JsonConverter(typeof(JsonSmartRoundingConverter))]
         public decimal EndEquity { get; set; }
 
         /// <summary>
